@@ -28,14 +28,18 @@ description: "个人 AI 开发流程 V0.1 入口：按双层模型与四条开�
 - `docs/product.md`：产品目标、用户、范围（按需）
 - `docs/architecture/README.md`：总体架构 + 索引；长主题拆 `docs/architecture/<topic>.md`
 - `docs/modules/README.md` 与 `docs/modules/<module>.md`：模块长期设计与契约
-- `docs/engineering/<module>/<spec-slug>.md`：需求/变更 spec、设计增量、Tasks、验证（模板 `references/templates/engineering-spec.md`）
-- 大变更可拆 `docs/engineering/<module>/<change-slug>/{spec.md,design.md,tasks.md,verification.md}`
+- `docs/engineering/<module>/<capability>.md`：当前已实现行为规范（current spec，状态 `implemented`）
+- `docs/engineering/<module>/changes/<change-slug>.md`：增量变更（delta spec + 设计 + Tasks + 验证，状态 `draft/active/implemented`）；大型变更可拆同名目录
+- `docs/engineering/<module>/archive/`：验证并合并进 current spec 后归档的历史变更（只追溯，不作为当前行为）
+- 小型一次性需求可直接使用 `docs/engineering/<module>/<spec-slug>.md`（填写模板 `references/templates/engineering-spec.md`）
+- 大变更可拆 `docs/engineering/<module>/changes/<change-slug>/{spec.md,design.md,tasks.md,verification.md}`
+- `docs/modules/<module>.md` 顶部标明状态：`target`（目标架构/未实现）、`in-progress`（链接 change）、`verified`（已由代码与测试验证）；未验证内容不得写成当前事实
 - `docs/adr/`：重要决策；`GLOSSARY.md`：领域术语；`DESIGN.md`：UI 设计系统（按需）
 - `docs/reviews/`：独立评审报告（模板 `references/templates/review.md`）
 - `docs/solutions/`：长期可复用经验
 - `docs/discussions/`、`docs/research/`、`docs/source/`：按需查阅的原稿/调研/素材，非权威
 
-规则：同一事实只在权威位置维护；不生成空壳文档；未验证/未实现的内容不得写成已完成；简单任务可合并产物。
+规则：同一事实只在权威位置维护；不生成空壳文档；未验证/未实现的内容不得写成已完成；简单任务可合并产物；当前规范、增量变更、归档三者分开，验证通过后才合并到 current spec。
 
 ## 3. 各阶段默认技能
 
@@ -46,12 +50,12 @@ description: "个人 AI 开发流程 V0.1 入口：按双层模型与四条开�
 - **Design**：`domain-modeling` + `codebase-design`；`ce-doc-review` 审查；UI 按需 `impeccable`；存量架构重构用 `/improve-codebase-architecture`
 - **Specification**：把确认后的目标、验收标准、设计增量、Tasks 写入 `docs/engineering/...` spec；避免重复询问已确认需求
 - **Planning**：在同一 spec 的 Tasks 部分（或 `tasks.md`）维护任务与依赖，唯一任务状态来源；大任务可 `/to-tickets` 拆分后归并
-- **Implementation**：调用 `ticket-loop`（一次一个 Ticket：Implement → Verify → Review → Fix → Reverify → Commit → Update）；编码默认 `tdd`，Bug 先 `systematic-debugging`
-- **Verification**：`verification-before-completion`（实际命令与证据）；默认 `ce-code-review`（只报告不改代码）；高风险可加 `code-review`；UI 可用 `ce-test-browser` / `impeccable critique|audit`
-- **Delivery**：本地 Commit（`ce-commit` / git）默认允许；`git push`、PR、merge、deploy、外部写入必须用户明确授权
+- **Implementation**：调用 `ticket-loop`（一次一个 Ticket：Implement → Verify → Review → Fix → Reverify → 同步产物 → Commit（代码+测试+文档同一提交））；编码默认 `tdd`，Bug 先 `systematic-debugging`
+- **Verification**：`verification-before-completion`（实际命令与证据）；默认 `ce-code-review`（只报告不改代码，外部模型 cross-model 评审默认需要明确授权）；高风险可加 `code-review`；UI 可用 `ce-test-browser` / `impeccable critique|audit`
+- **Delivery**：本地 Commit（`ce-commit` 或显式 git commit；注意 `ce-commit` 在默认分支会自动建分支且可能拆分提交）默认允许；`git push`、PR、merge、deploy、外部写入必须用户明确授权；`ce-commit-push-pr` 默认传 `babysit:off`
 - **Learning（按需）**：`ce-compound` 判定沉淀；测试/lint/标准/ADR/architecture/module/solutions/AGENTS.md 按最便宜持久载体内分流；`retro` 用于环境复盘
 
-规则：不同时使用 `tdd` 与 `test-driven-development`，不维护两套任务/规范来源；上游 Skill 输出在交接时归并/链接到权威文档。
+规则：不同时使用 `tdd` 与 `test-driven-development`，不维护两套任务/规范来源；上游 Skill 输出在交接时归并/链接到权威文档。`to-tickets` 默认仅将确认后的 Tickets 合并回 change Tasks，外部 tracker 发布需授权；`ce-doc-review`/`research` 等外部模型或网络行为遵循授权边界。
 
 ## 4. 上下文读取与恢复
 

@@ -11,6 +11,8 @@
 - [`workflow-skills.json`](workflow-skills.json)：工作流选用清单（按阶段区分 `enabled` 默认选用与 `optional` 备选）
 - [`scripts/skills.mjs`](scripts/skills.mjs)：技能选择同步、检查与导出脚本
 - [`docs/upstream-audit.md`](docs/upstream-audit.md)：上游调研记录与设计依据
+- [`docs/validation-beyourbrain.md`](docs/validation-beyourbrain.md)：BeYourBrain 真实试点记录与摩擦点
+- [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) + [`licenses/`](licenses)：上游许可证、版权声明与 NOTICE（每个上游技能目录同时保留 `LICENSE.txt`）
 - [`templates/`](templates)：最小模板（`AGENTS.md`、`module.md`、`engineering-spec.md`、`review.md`）
 - [`.codebuddy/skills/`](.codebuddy/skills)：工作流当前选用的 27 个技能（含自有 `dev-workflow`、`ticket-loop`）——`npx skills add` 只会发现并安装这里的技能
 - [`optional-skills/`](optional-skills)：其余 36 个已安装上游技能（备选池，默认不安装）
@@ -49,7 +51,7 @@ npx skills add Young-Allen/shadow-dev-workflow -p -a codebuddy --copy -y \
 
 安装后在项目里即可使用 `/dev-workflow`（流程入口，内含完整流程文档与模板引用 `.codebuddy/skills/dev-workflow/references/`）和 `/ticket-loop`（Ticket 执行循环）。其他 Agent 用 `-a claude` 等对应参数。
 
-如果要更换工作流选用的技能：编辑 `workflow-skills.json`，把技能放到某个阶段的 `enabled`（选用）或 `optional`（备选），然后运行 `node scripts/skills.mjs sync` 并提交推送；同步会自动在 `.codebuddy/skills/` 与 `optional-skills/` 之间移动技能目录。
+  如果要更换工作流选用的技能：编辑 `workflow-skills.json`，把技能放到某个阶段的 `enabled`（选用）或 `optional`（备选），然后运行 `node scripts/skills.mjs sync` 并提交推送；同步会自动在 `.codebuddy/skills/` 与 `optional-skills/` 之间移动技能目录、同步许可证与流程文档。
 
 首次在项目中使用时，参考 `dev-workflow` 技能中的模板创建 `AGENTS.md` 和 `docs/` 文档结构即可。
 
@@ -59,11 +61,11 @@ npx skills add Young-Allen/shadow-dev-workflow -p -a codebuddy --copy -y \
 - **常用命令**：
   ```bash
   node scripts/skills.mjs list    # 查看各阶段 enabled / optional
-  node scripts/skills.mjs sync    # 按清单移动技能目录并同步 WORKFLOW.md/模板到 dev-workflow 引用
-  node scripts/skills.mjs check   # 检查已选技能是否齐全、文档是否同步
-  node scripts/skills.mjs export <target-project-dir> --agent=codebuddy
+  node scripts/skills.mjs sync    # 按清单移动技能目录、同步许可证与 WORKFLOW.md/模板到 dev-workflow 引用
+  node scripts/skills.mjs check   # 严格检查：技能归位、文档同步、许可证声明齐全（异常返回非 0）
+  node scripts/skills.mjs export <target-project-dir> --agent=codebuddy [--force] [--dry-run]
   ```
-  `export` 只导出 `workflow-skills.json` 选用的 27 个技能；`--all` 导出完整技能库（含备选池）；`--agent=claude|agents` 可导出到 `.claude/skills` 或 `.agents/skills`。
+  `export` 只导出 `workflow-skills.json` 选用的 27 个技能；`--all` 导出完整技能库（含备选池）；`--agent=claude|agents` 可导出到 `.claude/skills` 或 `.agents/skills`。目标已存在同名技能时默认跳过并报错（非 0 退出），只有显式 `--force` 才覆盖；同时复制 `THIRD_PARTY_NOTICES.md` 与 `licenses/`。
 
 ### 为什么 `skills-lock.json` 不提交？
 

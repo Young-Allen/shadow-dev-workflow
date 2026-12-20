@@ -56,7 +56,7 @@
 
 | Skill | 状态 | 用途 / 约束 |
 |---|---|---|
-| `research` | Direct | 技术事实调研，后台 Agent 阅读一手资料，输出 Markdown |
+| `research` | Direct | 启动后台 Agent 阅读一手资料，输出带来源 Markdown 到 `docs/research/`；需要网络；宿主无后台 Agent 时改为同步执行 |
 | `find-docs` | Direct | 当前版本文档/API 查询；`npx ctx7@latest`，需要网络；可跨阶段使用 |
 | `ce-pov` | Direct | 技术选型评估；只读 |
 | `ce-bakeoff` | Adapted | 多方案独立探索；成本高，仅重大架构决策按需使用 |
@@ -69,7 +69,7 @@
 |---|---|---|
 | `codebase-design` | Direct | 深模块设计准则；不是独立流程，可在 design/implementation/refactoring 复用 |
 | `domain-modeling` | Direct | 领域模型、术语、ADR |
-| `ce-doc-review` | Direct | 审查设计/需求文档；当前默认 Design Review |
+| `ce-doc-review` | Direct | 审查设计/需求文档；需显式路径；默认要求只报告不自动改文档；条件审查角色可能触发 cross-model 外部评审（需授权） |
 | `impeccable` | Direct | UI/UX：`shape`/`document`/`critique`/`audit`/`polish` 等；完整保留技能目录 |
 | `improve-codebase-architecture` | Adapted | 手动；存量代码架构扫描，重构场景按需 |
 | `prototype` / `ce-prototype` | Adapted | 设计不确定时按需 |
@@ -90,7 +90,7 @@
 | Skill | 状态 | 用途 / 约束 |
 |---|---|---|
 | engineering spec Tasks 段 / `tasks.md` | Direct | V0.1 默认唯一任务状态来源 |
-| `to-tickets` | Adapted | 手动；大任务/多会话时可选，拆分后归并到同一任务来源或非默认项目使用 |
+| `to-tickets` | Adapted | 手动；需 `/setup-matt-pocock-skills` 配置 tracker；输出 `.scratch/<feature>/issues/` 或外部 tracker。默认只把确认后的 Tickets 合并到 change Tasks，不双写状态；外部 Issue 发布需授权 |
 | `wayfinder` | Direct | 手动；超大型多会话工作的决策地图 |
 | `ce-plan` | Adapted | 自动；复杂工程决策按需，产物写入 CE `docs/plans/`，需归并 |
 | `writing-plans` | Adapted | 自动；默认写 `docs/superpowers/plans/` 且衔接 Superpowers 执行器；仅复杂 Ticket 需要详细步骤时使用，不单独承载任务状态 |
@@ -118,7 +118,7 @@
 | Skill | 状态 | 用途 / 约束 |
 |---|---|---|
 | `verification-before-completion` | Direct | 全局完成前证据 Gate，必需 |
-| `ce-code-review` | Direct | 默认 Review：只报告不改代码，按风险选视角 |
+| `ce-code-review` | Direct | 默认 Review：只报告不改代码，按风险选视角；可能启用 cross-model 评审向外部模型发送 diff（需用户授权）；不使用 `apply:local` 自动改代码 |
 | `code-review` | Direct（按需） | Matt 双轴审查（Standards + Spec），需要规范/规格来源与 tracker 配置 |
 | `ce-simplify-code` | Direct | 实现后、审查前简化（按需） |
 | `ce-test-browser` | Direct | 页面/交互改动的浏览器测试（按需） |
@@ -135,10 +135,10 @@
 
 | Skill | 状态 | 用途 / 约束 |
 |---|---|---|
-| `ce-commit` | Direct | 本地 Commit（Ticket Loop 默认提交方式） |
+| `ce-commit` | Direct | 本地 Commit（不 push）；在默认分支会自动创建 feature 分支，可能拆成 2–3 个 Commit；Ticket Loop 需明确单提交/文件列表，或改用显式 git commit |
 | Git / `pr` | Direct | Commit/PR 元数据与 PR 描述 |
 | `finishing-a-development-branch` | Direct | 分支收尾与集成决策（按需） |
-| `ce-commit-push-pr` | Direct（需授权） | 提交/推送/创建 PR；可能默认继续 babysit，需参数控制 |
+| `ce-commit-push-pr` | Direct（需授权） | 需要 remote 与 `gh` CLI；做 commit/push/PR，默认完成后自动交给 `ce-babysit-pr`（需显式 `babysit:off` 或配置 `auto_babysit: false`）；仅在用户授权 push/PR 后使用 |
 | `ce-babysit-pr` | Direct（需授权） | 持续跟进 PR/CI |
 | GStack `gstack-ship`、`document-release`、`land-and-deploy`、`canary` | Reference | 未安装；借鉴交付证据、文档同步、部署批准与发布后验证思想 |
 
