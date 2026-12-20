@@ -21,10 +21,22 @@
 在任意开发项目（例如 BeYourBrain）根目录执行：
 
 ```bash
+npx skills add Young-Allen/shadow-dev-workflow
+```
+
+与 pstack 的用法相同：CLI 会列出仓库中可安装的技能供你交互选择，然后选择 Agent 安装。本仓库只会列出当前工作流选中的 **27 个技能**（`.codebuddy/skills/`）；`optional-skills/` 中的 36 个备选技能不会出现也不会被安装。
+
+需要非交互一条命令时：
+
+```bash
+# 自动选择全部 27 个已选技能，自动探测已安装的 Agent（默认 symlink 方式）
+npx skills add Young-Allen/shadow-dev-workflow -y
+
+# 自动选择全部 27 个已选技能，复制模式安装（跨 Windows/工具更稳妥）
 npx skills add Young-Allen/shadow-dev-workflow -p -a codebuddy --copy -y --skill '*'
 ```
 
-这只会安装本仓库当前工作流选用的 **27 个技能**（`.codebuddy/skills/`，含 `dev-workflow`、`ticket-loop` 与各阶段选中的技能）；`optional-skills/` 中的 36 个备选技能不会安装。如果只想装其中一部分：
+`--skill '*'` 只代表“全选仓库可发现的技能”，即上述 27 个工作流选用技能，不会安装备选池。如果只想装其中一部分：不加 `--skill '*`（交互式选择），或用多个 `-s` 指定：
 
 ```bash
 # 交互式选择要安装的技能（只会列出已选用的 27 个）
