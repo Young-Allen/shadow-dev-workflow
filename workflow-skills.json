@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "本仓库开发流程选用的技能清单。上游技能池位于 .codebuddy/skills/，这里决定哪些技能属于我们的默认流程。",
+  "description": "本仓库开发流程选用的技能清单。enabled 中的技能位于 .codebuddy/skills/（会被 npx skills add 安装到目标项目）；其余已安装技能位于 optional-skills/（备选池，默认不安装）。",
   "own_skills": [
     "dev-workflow",
     "ticket-loop"
@@ -26,10 +26,10 @@
       "enabled": [
         "research",
         "find-docs",
-        "ce-pov",
-        "prototype"
+        "ce-pov"
       ],
       "optional": [
+        "prototype",
         "ce-bakeoff",
         "ce-prototype"
       ]
@@ -41,7 +41,9 @@
         "impeccable"
       ],
       "optional": [
-        "improve-codebase-architecture"
+        "improve-codebase-architecture",
+        "prototype",
+        "ce-prototype"
       ]
     },
     "specification": {
@@ -49,7 +51,8 @@
         "ce-doc-review"
       ],
       "optional": [
-        "to-spec"
+        "to-spec",
+        "ce-brainstorm"
       ]
     },
     "planning": {
@@ -64,15 +67,17 @@
     },
     "implementation": {
       "enabled": [
+        "ticket-loop",
         "tdd",
-        "test-driven-development",
-        "systematic-debugging",
-        "ce-debug",
-        "ce-simplify-code",
-        "codebase-design",
-        "find-docs"
+        "systematic-debugging"
       ],
       "optional": [
+        "test-driven-development",
+        "ce-debug",
+        "ce-simplify-code",
+        "find-docs",
+        "impeccable",
+        "codebase-design",
         "using-git-worktrees",
         "ce-worktree",
         "executing-plans",
@@ -85,17 +90,18 @@
     "verification": {
       "enabled": [
         "verification-before-completion",
-        "ce-code-review",
+        "ce-code-review"
+      ],
+      "optional": [
         "code-review",
         "ce-test-browser",
         "requesting-code-review",
         "receiving-code-review",
-        "ce-resolve-pr-feedback"
-      ],
-      "optional": [
+        "ce-resolve-pr-feedback",
         "ce-dogfood",
         "ce-simplify-code",
-        "impeccable"
+        "impeccable",
+        "ce-debug"
       ]
     },
     "delivery": {
@@ -113,12 +119,12 @@
       "enabled": [
         "ce-compound",
         "retro",
-        "ce-retro",
         "writing-for-agents",
-        "writing-skills",
-        "ce-handoff"
+        "writing-skills"
       ],
       "optional": [
+        "ce-retro",
+        "ce-handoff",
         "ce-compound-refresh"
       ]
     }

@@ -25,6 +25,8 @@
 | `pbakaus/impeccable` | `46fe6de` | Apache-2.0 | 1 | UI/UX 设计系统与审查，含子命令和参考资源 |
 | 自有适配 | — | — | 2 | `dev-workflow`（流程入口 + 完整流程文档/模板引用）、`ticket-loop`（Ticket 执行循环），位于 `.codebuddy/skills/` |
 
+> 当前工作流选用 27 个技能，位于 `.codebuddy/skills/`（`npx skills add` 只会安装这一组）；其余 36 个已安装上游技能位于 `optional-skills/`（备选池，默认不安装）。修改 `workflow-skills.json` 后运行 `node scripts/skills.mjs sync` 调整归位。
+
 ## 3. 候选来源（未安装）
 
 | 来源 | 调研 HEAD | 许可证 | 考量 |

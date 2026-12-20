@@ -8,11 +8,12 @@
 
 - [`WORKFLOW.md`](WORKFLOW.md)：唯一权威工作流（双层模型、四条路径、九模块 Input/Output Contract、Artifact System、Ticket Loop、权限与知识沉淀）
 - [`SKILL-REGISTRY.md`](SKILL-REGISTRY.md)：技能来源、版本、分类（Direct / Adapted / Reference / Excluded / Candidate）与选择规则
-- [`workflow-skills.json`](workflow-skills.json)：工作流选用清单（从已安装技能池中按阶段选择启用与可选技能）
-- [`scripts/skills.mjs`](scripts/skills.mjs)：技能选择检查、文档同步与导出脚本
+- [`workflow-skills.json`](workflow-skills.json)：工作流选用清单（按阶段区分 `enabled` 默认选用与 `optional` 备选）
+- [`scripts/skills.mjs`](scripts/skills.mjs)：技能选择同步、检查与导出脚本
 - [`docs/upstream-audit.md`](docs/upstream-audit.md)：上游调研记录与设计依据
 - [`templates/`](templates)：最小模板（`AGENTS.md`、`module.md`、`engineering-spec.md`、`review.md`）
-- [`.codebuddy/skills/`](.codebuddy/skills)：技能库（61 个上游技能 + 自有 `dev-workflow`、`ticket-loop`）
+- [`.codebuddy/skills/`](.codebuddy/skills)：工作流当前选用的 27 个技能（含自有 `dev-workflow`、`ticket-loop`）——`npx skills add` 只会发现并安装这里的技能
+- [`optional-skills/`](optional-skills)：其余 36 个已安装上游技能（备选池，默认不安装）
 - [`skills-lock.json`](skills-lock.json)：本地版本锁（已加入 `.gitignore`，不提交到远端，原因见下文）
 
 ## 在开发项目中安装（`npx skills add`）
@@ -23,10 +24,10 @@
 npx skills add Young-Allen/shadow-dev-workflow -p -a codebuddy --copy -y --skill '*'
 ```
 
-这会把本仓库技能库中的技能安装到该项目的 `.codebuddy/skills/`。如果只想装部分技能：
+这只会安装本仓库当前工作流选用的 **27 个技能**（`.codebuddy/skills/`，含 `dev-workflow`、`ticket-loop` 与各阶段选中的技能）；`optional-skills/` 中的 36 个备选技能不会安装。如果只想装其中一部分：
 
 ```bash
-# 交互式选择要安装的技能
+# 交互式选择要安装的技能（只会列出已选用的 27 个）
 npx skills add Young-Allen/shadow-dev-workflow -p -a codebuddy --copy
 
 # 或指定技能
@@ -36,28 +37,25 @@ npx skills add Young-Allen/shadow-dev-workflow -p -a codebuddy --copy -y \
 
 安装后在项目里即可使用 `/dev-workflow`（流程入口，内含完整流程文档与模板引用 `.codebuddy/skills/dev-workflow/references/`）和 `/ticket-loop`（Ticket 执行循环）。其他 Agent 用 `-a claude` 等对应参数。
 
+如果要更换工作流选用的技能：编辑 `workflow-skills.json`，把技能放到某个阶段的 `enabled`（选用）或 `optional`（备选），然后运行 `node scripts/skills.mjs sync` 并提交推送；同步会自动在 `.codebuddy/skills/` 与 `optional-skills/` 之间移动技能目录。
+
 首次在项目中使用时，参考 `dev-workflow` 技能中的模板创建 `AGENTS.md` 和 `docs/` 文档结构即可。
 
 ## 技能库与工作流选用（本仓库维护）
 
-- **添加上游技能到技能库**：
-  ```bash
-  npx skills add <owner/repo> -p -a codebuddy --copy -y -s <skill-name>
-  ```
-  安装后进入 `.codebuddy/skills/`，即可随本仓库被 `npx skills add Young-Allen/shadow-dev-workflow` 安装到其他项目。
-- **按需选用到工作流**：编辑 `workflow-skills.json`，把技能加入某个阶段的 `enabled`（默认流程）或 `optional`（备选）；`own_skills` 为本仓库自有技能。`SKILL-REGISTRY.md` 提供说明与选择理由。
+- **添加新上游技能到备选池**：先用 `npx skills add <owner/repo> -p -a codebuddy --copy -y -s <skill-name>` 安装（默认进入 `.codebuddy/skills/`），再编辑 `workflow-skills.json`：想纳入默认流程就放入对应阶段的 `enabled`，只想保留备选就放入 `optional` 或保持不在清单中，然后运行 `node scripts/skills.mjs sync` 自动归位（未选用的会移到 `optional-skills/`）。
 - **常用命令**：
   ```bash
-  node scripts/skills.mjs list    # 查看工作流已选技能与阶段
-  node scripts/skills.mjs check   # 检查已选技能是否都已安装、流程文档是否同步
-  node scripts/skills.mjs sync    # 把 WORKFLOW.md 与 templates 同步到 dev-workflow 技能引用
+  node scripts/skills.mjs list    # 查看各阶段 enabled / optional
+  node scripts/skills.mjs sync    # 按清单移动技能目录并同步 WORKFLOW.md/模板到 dev-workflow 引用
+  node scripts/skills.mjs check   # 检查已选技能是否齐全、文档是否同步
   node scripts/skills.mjs export <target-project-dir> --agent=codebuddy
   ```
-  `export` 只导出 `workflow-skills.json` 选用的技能；`--all` 导出完整技能库；`--agent=claude|agents` 可导出到 `.claude/skills` 或 `.agents/skills`。
+  `export` 只导出 `workflow-skills.json` 选用的 27 个技能；`--all` 导出完整技能库（含备选池）；`--agent=claude|agents` 可导出到 `.claude/skills` 或 `.agents/skills`。
 
 ### 为什么 `skills-lock.json` 不提交？
 
-skills CLI 会把仓库根目录 `skills-lock.json` 中记录的技能视为“已安装项目技能”，导致 `npx skills add Young-Allen/shadow-dev-workflow` 发现仓库技能时跳过它们。因此本仓库忽略根目录锁文件，让远端仓库可以作为可安装的技能源；版本信息记录在 `SKILL-REGISTRY.md` 与 `docs/upstream-audit.md`。本地仍保留 `skills-lock.json` 以便 `npx skills update -p`。
+skills CLI 会把仓库根目录 `skills-lock.json` 中记录的技能视为“已安装项目技能”，导致 `npx skills add Young-Allen/shadow-dev-workflow` 发现仓库技能时跳过它们。因此本仓库忽略根目录锁文件，让远端仓库可以作为可安装的技能源；同时只有 `.codebuddy/skills/` 中的工作流选用技能会被 `npx skills add` 发现，`optional-skills/` 不会。版本信息记录在 `SKILL-REGISTRY.md` 与 `docs/upstream-audit.md`。本地仍保留 `skills-lock.json` 以便 `npx skills update -p`。
 
 ## 快速开始（本仓库内的流程说明）
 
