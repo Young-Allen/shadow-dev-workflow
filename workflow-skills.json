@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "description": "本仓库开发流程选用的技能清单。上游技能池位于 .codebuddy/skills/，这里决定哪些技能属于我们的默认流程。",
+  "own_skills": [
+    "dev-workflow",
+    "ticket-loop"
+  ],
+  "support": [
+    "setup-matt-pocock-skills"
+  ],
+  "stages": {
+    "discovery": {
+      "enabled": [
+        "grilling",
+        "domain-modeling",
+        "grill-me",
+        "grill-with-docs",
+        "ce-brainstorm"
+      ],
+      "optional": [
+        "ce-ideate",
+        "brainstorming"
+      ]
+    },
+    "research": {
+      "enabled": [
+        "research",
+        "find-docs",
+        "ce-pov",
+        "prototype"
+      ],
+      "optional": [
+        "ce-bakeoff",
+        "ce-prototype"
+      ]
+    },
+    "design": {
+      "enabled": [
+        "codebase-design",
+        "ce-doc-review",
+        "impeccable"
+      ],
+      "optional": [
+        "improve-codebase-architecture"
+      ]
+    },
+    "specification": {
+      "enabled": [
+        "ce-doc-review"
+      ],
+      "optional": [
+        "to-spec"
+      ]
+    },
+    "planning": {
+      "enabled": [
+        "to-tickets"
+      ],
+      "optional": [
+        "wayfinder",
+        "ce-plan",
+        "writing-plans"
+      ]
+    },
+    "implementation": {
+      "enabled": [
+        "tdd",
+        "test-driven-development",
+        "systematic-debugging",
+        "ce-debug",
+        "ce-simplify-code",
+        "codebase-design",
+        "find-docs"
+      ],
+      "optional": [
+        "using-git-worktrees",
+        "ce-worktree",
+        "executing-plans",
+        "subagent-driven-development",
+        "ce-work",
+        "implement",
+        "implement-spec"
+      ]
+    },
+    "verification": {
+      "enabled": [
+        "verification-before-completion",
+        "ce-code-review",
+        "code-review",
+        "ce-test-browser",
+        "requesting-code-review",
+        "receiving-code-review",
+        "ce-resolve-pr-feedback"
+      ],
+      "optional": [
+        "ce-dogfood",
+        "ce-simplify-code",
+        "impeccable"
+      ]
+    },
+    "delivery": {
+      "enabled": [
+        "ce-commit",
+        "ce-commit-push-pr",
+        "pr",
+        "finishing-a-development-branch"
+      ],
+      "optional": [
+        "ce-babysit-pr"
+      ]
+    },
+    "learning": {
+      "enabled": [
+        "ce-compound",
+        "retro",
+        "ce-retro",
+        "writing-for-agents",
+        "writing-skills",
+        "ce-handoff"
+      ],
+      "optional": [
+        "ce-compound-refresh"
+      ]
+    }
+  }
+}

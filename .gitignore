@@ -1,0 +1,3 @@
+# skills CLI 在仓库根目录读取 skills-lock.json 后，会把锁定的技能视为“已安装项目技能”而不参与发现；
+# 本仓库需要作为可被 `npx skills add` 发现和安装的技能源，因此本地锁文件不提交。
+skills-lock.json
