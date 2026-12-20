@@ -36,7 +36,7 @@ npx skills add Young-Allen/shadow-dev-workflow -y
 npx skills add Young-Allen/shadow-dev-workflow -p -a codebuddy --copy -y --skill '*'
 ```
 
-`--skill '*'` 只代表“全选仓库可发现的技能”，即上述 27 个工作流选用技能，不会安装备选池。如果只想装其中一部分：不加 `--skill '*`（交互式选择），或用多个 `-s` 指定：
+`--skill '*'` 只代表“全选仓库可发现的技能”，即上述 27 个工作流选用技能，不会安装备选池。如果只想装其中一部分：不加 `--skill '*'`（交互式选择），或用多个 `-s` 指定：
 
 ```bash
 # 交互式选择要安装的技能（只会列出已选用的 27 个）
