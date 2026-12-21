@@ -121,7 +121,7 @@ Specification & Detailed Design
 
 由自有适配技能 `ticket-loop` 执行，一次只处理一个可执行 Ticket，全程附带核心护栏（Todo 步骤绑定、最小 diff、批量操作造脚本、连错 2 次停下来质疑前提、严格权限边界）：
 
-1. **读取上下文与只读摸底**：按“上下文路由”顺序读必要文件；触及不熟悉模块先做只读摸底（`ce-explain`），3–5 行复述目标与最小改动范围。
+1. **读取上下文与只读摸底**：按“上下文路由”顺序读必要文件；触及不熟悉模块先做只读摸底（`ce-explain`，必要时查 `git log` 确认历史设计动机），3–5 行复述目标与最小改动范围。
 2. **Implement**：默认 `tdd`（备选 `test-driven-development`，不同时用）；Bug 先用 `systematic-debugging` 复现并定位根因；陌生 API 用 `find-docs`。
 3. **Pre-Review Unslop（Review 前去 AI 腔）**：通读 `git diff`，删解说型废话注释、一次性包装、死代码与弱化断言的测试。
 4. **Verify**：运行与风险匹配的检查；遵循 `verification-before-completion`，只认本次实际输出；因环境缺失无法运行的项如实记录。
@@ -199,7 +199,8 @@ V0.2 遵循“每个阶段 1 个默认主力、消除同类触发词冲突、元
 
 | Skill | 默认行为 / 依赖 | 工作流约束 |
 |---|---|---|
-| `to-tickets` | 手动；需 `/setup-matt-pocock-skills` 配置 tracker；输出 `.scratch/<feature>/issues/` 或外部 tracker | 默认只把确认后的 Tickets 合并回 change Tasks，不双写状态；外部 Issue 发布需授权 |
+| `plan-tickets`（自有） | 默认拆票技能；按垂直切片 / expand–contract 拆分并先向用户确认粒度，直接写入当前 change 的 Tasks 段（或 `tasks.md`），无 tracker 依赖 | 替代上游 `to-tickets` 作为默认入口，消除配置依赖与双写摩擦；外部 Issue 同步须获明确授权 |
+| `to-tickets`（备选） | 手动；需 `/setup-matt-pocock-skills` 配置 tracker；输出 `.scratch/<feature>/issues/` 或外部 tracker | 已移入 `optional-skills/`；按需使用时仍不双写状态，外部 Issue 发布需授权 |
 | `ce-code-review` | 只报告不改代码；使用子 Agent；可能自动触发 cross-model 评审，把 diff 发给外部模型提供方 | 外部模型调用默认需授权（设 `cross_model_review_mode: off` 或告知 Reviewer）；禁止 `apply:local` 自动改代码 |
 | `ce-doc-review` | 需显式文档路径；条件角色可能触发跨模型评审；交互模式可应用修改 | 明确要求“只报告不修改文档”；跨模型评审遵守同上授权规则 |
 | `ce-commit` | 只做本地 Commit，不 push；默认分支会自动创建 feature 分支；可能拆成多个 Commit | Ticket Loop 要求单提交/指定文件，调用时明确要求，或直接用显式 `git add` + `git commit` |
@@ -384,7 +385,7 @@ node scripts/skills.mjs export <target-project-dir> --agent=codebuddy [--force] 
 | `mattpocock/skills` | `6634aff` | MIT | 19 |
 | `obra/superpowers` | `522986d` | MIT | 13 |
 | `EveryInc/compound-engineering-plugin` | `2797c4f` | MIT | 27 |
-| `upstash/context7` | `06841e` | MIT | 1（`find-docs`） |
+| `upstash/context7` | `c06841e` | MIT | 1（`find-docs`） |
 | `pbakaus/impeccable` | `46fe6de` | Apache-2.0 | 1 |
 | 自有 | — | — | 3（`dev-workflow`、`plan-tickets`、`ticket-loop`） |
 
