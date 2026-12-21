@@ -1,4 +1,4 @@
-# 个人 AI 开发工作流 V0.1
+# 个人 AI 开发工作流 V0.2
 
 本文件是工作流的唯一权威说明。九个阶段是**工程生命周期模型**，不是每次都必须走完的检查清单：默认走最短合理路径，由使用者决定走哪些阶段，模型可以给出建议但不能强制。
 
@@ -18,7 +18,7 @@
 2. **Artifact-Driven**：阶段之间通过本地 Markdown 产物交接，新会话只读必要文件即可恢复，不依赖历史聊天记录。
 3. **用户控制**：路径、阶段、是否新开会话、是否提交/推送/合并由使用者决定；模型可以建议下一步。
 4. **单一权威来源**：每个事实只在一个位置维护，其他文档用相对路径或链接引用。
-5. **复用上游**：优先使用现有 Skills，只在流程顺序或产物归属确有冲突时写少量适配（当前仅 `ticket-loop`）。
+5. **复用上游**：优先使用现有 Skills，只在流程顺序或产物归属确有冲突时写少量自有适配（当前为 `dev-workflow`、`plan-tickets`、`ticket-loop`）。
 6. **验证与修复分离**：Review / QA 只报告问题和证据，修复由实现阶段完成并重新验证。
 
 ---
@@ -40,7 +40,7 @@
 Specification & Detailed Design
   → Planning & Tickets（按需）
   → Ticket Execution Loop
-      Implement → Verify → Review → Fix → Reverify → Commit
+      Implement → Unslop → Verify → Review → Fix → Reverify → Sync → Commit
   → Change Verification
   → Delivery（按需/按授权）
   → Sync & Archive（按需）
@@ -226,16 +226,23 @@ project/
 
 ## 5. Ticket Execution Loop
 
-默认使用适配 Skill `ticket-loop`（`.codebuddy/skills/ticket-loop/`）执行，一次只处理一个可执行 Ticket：
+默认使用自有适配 Skill `ticket-loop`（`.codebuddy/skills/ticket-loop/`）执行，一次只处理一个可执行 Ticket，并全程遵循五条核心护栏：
+- **步骤清单绑定（Todo binding）**：改代码前先将步骤写入当前环境 Todo/步骤清单工具并逐项勾选（无工具时在输出中显式跟踪）。
+- **最小改动（Minimal diff）**：只改本 Ticket 必需文件与代码行，不顺手重构无关代码。
+- **造杠杆脚本（Build the lever）**：跨多文件的重复编辑或批量校验写确定性脚本执行。
+- **连错 2 次质疑前提（Attack the premise）**：同一假设连错 2 次立刻停下，明确假设并核查真实根因，不盲打第 3 个补丁。
+- **权限与单源约束**：不双写任务状态；不自动 push/PR/merge/deploy 或外部跨模型评审。
 
-1. **读取上下文**：按 4.6 的阅读顺序；确认 Ticket 目标、范围、依赖、验收条件。
-2. **Implement**：默认编码方法 `tdd`（备选 `test-driven-development`，二者不混用）；Bug 先用 `systematic-debugging` 定位根因；复用现有模式，不扩大范围，不擅自改变已确认设计。
-3. **Verify**：运行与风险匹配的检查（测试 / 类型检查 / lint / build / 必要的集成或浏览器验证）；遵循 `verification-before-completion`，以本次实际输出为证据。
-4. **Review**：默认 `ce-code-review`（只报告，不自动修改；外部模型与远程操作边界见 5.1）；高风险或需双轴审查时可加 Matt `code-review`；完整评审报告需要保留时放 `docs/reviews/`。
-5. **Fix & Reverify**：修复阻塞问题后重新运行受影响的验证；Review 与修复职责分离。
-6. **Sync Artifacts（提交前）**：更新当前 change/spec 中的 Ticket 状态、验收结果、实际验证证据、Review 结论；同步受影响的 spec/design/module 文档（模块状态未验证前不得改成 `verified`）。所有本 Ticket 相关的文档修改必须在本次提交前完成，不留给下一个 Ticket。
-7. **Commit**：将本 Ticket 的**代码、测试、任务状态与相关文档更新一起**形成一个逻辑 Commit（默认显式 `git add <本 Ticket 相关文件>` + `git commit`，或受控使用 `ce-commit` 的单提交模式；不要 `git add -A`）；默认在 commit message 加 trailer `Ticket: <T-xxx>` 作为稳定关联，但**若项目 AGENTS/commit 规范禁止内部编号或流程术语（例如 BeYourBrain），以项目规则为准**，改用清晰的 Conventional Commit 描述，并在需要时用紧接的极小文档提交记录 Commit 哈希。只包含本 Ticket 相关文件，不混入无关重构、不带入上一 Ticket 遗留修改。
-8. **Post-commit（按需）**：Commit 自身 SHA 无法写进同一提交；优先用 `Ticket:` trailer 关联。若 tasks 必须记录短 SHA，立即用一个极小的文档补充提交记录，且确保它只包含该记录、不混入下一 Ticket。完成后停下，由用户决定是否继续下一个 Ticket。
+执行步骤：
+
+1. **读取上下文与只读摸底**：按 4.6 的阅读顺序；触及不熟悉模块先做只读摸底（可用 `ce-explain`）；确认 Ticket 目标、范围、依赖、验收条件并用 3–5 行复述。
+2. **Implement**：默认编码方法 `tdd`（备选 `test-driven-development`，二者不混用）；Bug 先用 `systematic-debugging` 复现并定位根因；陌生 API 用 `find-docs`；复用现有模式，不扩大范围，不擅自改变已确认设计。
+3. **Pre-Review Unslop（Review 前去 AI 腔）**：通读 `git diff`，删除只复述代码的解说注释、一次性包装、死代码与未要求的 fallback shim，确认测试断言可观察行为而未弱化断言。
+4. **Verify**：运行与风险匹配的检查（测试 / 类型检查 / lint / build / 必要的集成或浏览器验证）；遵循 `verification-before-completion`，以本次实际输出为证据；因本地环境缺失无法运行的项必须如实记录。
+5. **Review**：默认 `ce-code-review`（只报告，不自动修改；外部模型与远程操作边界见 5.1）；高风险或需双轴审查时可按需加 Matt `code-review`；完整评审报告需要保留时放 `docs/reviews/`；无可用独立 Review 技能时执行结构化自查并明确标注。
+6. **Fix & Reverify**：修复阻塞项（P0）与达成一致的高优项（P1）后重新运行受影响的验证；Review 与修复职责分离。
+7. **Sync Artifacts 与沉淀门槛（提交前）**：更新当前 change/spec 中的 Ticket 状态、验收结果、实际验证证据、Review 结论；同步受影响的 spec/design/module 文档（模块状态未验证前不得改成 `verified`）。默认不改根 `AGENTS.md`（仅当跨模块可复用且无法靠类型/lint/测试兜底的全局不变量或重复踩坑时，才通过 `ce-compound` 提议沉淀）。所有本 Ticket 相关文档修改必须在本次提交前完成，不留给下一个 Ticket。
+8. **Commit 与停止**：将本 Ticket 的**代码、测试、任务状态与相关文档更新一起**形成一个逻辑 Commit（默认显式 `git add <本 Ticket 相关文件>` + `git commit`，或受控使用 `ce-commit` 的单提交模式；不要 `git add -A`）；默认在 commit message 加 trailer `Ticket: <T-xxx>` 作为稳定关联，但**若项目 AGENTS/commit 规范禁止内部编号或流程术语（例如 BeYourBrain），以项目规则为准**，改用清晰的 Conventional Commit 描述，并在需要时用紧接的极小文档提交记录短 SHA。完成后停下汇报，不自动开始下一个 Ticket。
 
 规则：Commit 前必须执行 `git status --short` 与 `git diff --cached --stat`，确认没有未提交的上一 Ticket 文档修改；每个 Ticket 结束后工作区应干净（除用户明确保留的无关修改）。
 
@@ -243,7 +250,8 @@ project/
 
 | Skill | 默认行为 / 依赖 | 与本流程的冲突处理与授权边界 |
 |---|---|---|
-| `to-tickets` | 仅手动 `/to-tickets`；需 `/setup-matt-pocock-skills` 配置 tracker；会发布到 `.scratch/<feature>/issues/` 或配置的外部 tracker | 可作为拆分思路；默认只把确认后的 Tickets 合并回当前 change 的 Tasks，**不双写任务状态**。若配置为 GitHub 等外部 tracker，发布 Issue 前必须获得用户明确授权；未授权时只用本地 Markdown。 |
+| `plan-tickets`（自有） | 默认拆票技能；按垂直切片 / expand–contract 拆分并先向用户确认粒度，直接写入当前 change 的 Tasks 段（或大变更 `tasks.md`），不依赖外部 tracker | 替代上游 `to-tickets` 作为默认入口，消除 tracker 配置依赖与双写摩擦；若用户显式要求同步外部 Issue，须获明确授权。 |
+| `to-tickets`（备选） | 仅手动 `/to-tickets`；需 `/setup-matt-pocock-skills` 配置 tracker；会发布到 `.scratch/<feature>/issues/` 或外部 tracker | 已移入 `optional-skills/`；仅在确需对接 Matt tracker 体系时按需使用，仍禁止双写状态，外部 Issue 发布需授权。 |
 | `ce-code-review` | 默认只报告不改代码；使用子 Agent；可能自动触发 cross-model adversarial 评审，将 diff 发送给已配置/允许的外部模型提供方（通过 `npx`/acpx）；默认产物写到 CE docs root | 默认允许本地评审；**外部模型提供方调用默认需要用户明确授权**：未授权时在项目 `.compound-engineering/config.yaml` 设置 `cross_model_review_mode: off` 或明确告知 Reviewer 不得调用外部模型。开启跨模型评审前必须披露接收方与发送内容。不使用 `apply:local` 自动改代码；修复回到实现阶段。评审结论与链接归并到 change 文档或 `docs/reviews/`，不重复保存多个报告副本。 |
 | `ce-commit` | 只做本地 Commit，不 push；**在默认分支（main/master）上会自动创建 feature 分支**；可能按关注点拆成 2–3 个 Commit；只 stage 显式列出的文件 | Ticket Loop 需要“一个 Ticket 一个完整逻辑 Commit”：调用时明确要求单提交、指定文件列表；若不想自动建分支或自动拆分，改用 ticket-loop 里的显式 `git add`/`git commit`。不改变共享分支历史。 |
 | `ce-commit-push-pr` | 需要 git remote 与 `gh` CLI；执行 commit/push/创建 PR；完成后**默认自动交给 `ce-babysit-pr` 持续跟进**（除非 `babysit:off` 或配置 `auto_babysit: false`）；可能带 explainer 归档提交（默认关闭） | 只在用户明确授权 push/PR 后使用，并显式传入 `babysit:off` 除非用户也要求监控 PR。未授权时不允许它 push/创建 PR；不要在 Ticket Loop 中自动调用。 |
@@ -269,7 +277,7 @@ project/
 | Merge、Deploy、发布、Canary | 需要用户明确批准 |
 | 删除有未提交工作的分支、重写共享 Git 历史 | 默认禁止 |
 
-可参考 `finishing-a-development-branch` 做分支收尾决策；需要 PR 时按授权使用 `ce-commit-push-pr` 或 `pr`，默认加 `babysit:off`；不默认自动跟进/合并/部署。
+交付前序分工：安全步骤由 Agent 完成（验证、本地 Commit、按 `pr` 技能准备好 PR 标题/正文/验证证据与待执行的 `git push` / `gh pr create` 命令）；`git push`、创建 PR、合并与部署交由用户判断并明确授权。`ce-commit-push-pr`、`finishing-a-development-branch` 已移入备选池，按需使用（`ce-commit-push-pr` 需授权并默认传 `babysit:off`）。
 
 ---
 
@@ -289,25 +297,26 @@ Learning 按需触发（有真实、可复用、别的载体无法替代的经�
 | AI 核心约束/导航 | 精简的 `AGENTS.md`（仅在必要时，避免无节制增长） |
 | 可重复使用的开发能力 | Skill Library（经对照测试后纳入/修改） |
 
-推荐技能：`ce-compound`（判定是否值得沉淀与落点）、`/retro`（开发环境摩擦复盘，手动）、`writing-for-agents`（维护 AGENTS.md/文档）、`writing-skills`（Skill 改进）。GStack `learn` 不引入，避免与仓库内知识重复。
+推荐技能：`ce-compound`（判定是否值得沉淀与落点，带硬门槛，默认不改根 `AGENTS.md`）。`retro`、`writing-for-agents`、`writing-skills` 保留在备选池（`optional-skills/`），复盘环境或维护源仓库时按需使用。GStack `learn` 不引入，避免与仓库内知识重复。
 
 ---
 
-## 8. Skill 选择原则
+## 8. Skill 选择原则（V0.2 默认 16 技能）
 
-详细清单与依赖见 `SKILL-REGISTRY.md`。默认路由摘要：
+详细清单与依赖见 `SKILL-REGISTRY.md`。V0.2 精简为每个阶段 1 个主力默认技能（共 16 个：3 自有 + 13 上游），减少同类触发词冲突：
 
-| 阶段 | 默认 | 可选 / 按需 |
+| 阶段 | 默认（16 个） | 可选 / 按需（`optional-skills/` 备选池） |
 |---|---|---|
-| Discovery | 已有代码：`/grill-with-docs`（或 `grilling` + `domain-modeling`）；新想法：`/grill-me` / `ce-brainstorm` | `ce-ideate`、`brainstorming` |
-| Research | `research`（事实调研）、`find-docs`（API 文档）、`ce-pov`（选型评估） | `ce-bakeoff`（重大多方案）、`prototype` / `ce-prototype` |
-| Design | `domain-modeling` + `codebase-design`；`ce-doc-review` 审查 | `impeccable`（UI）、`/improve-codebase-architecture`（重构） |
-| Specification | 直接写 `docs/engineering/...` spec；`templates/engineering-spec.md` | `ce-brainstorm`、`/to-spec`（需适配归并） |
-| Planning | 在 spec 中维护 Tasks/Tickets | `/to-tickets`（大任务，非默认）；不使用独立重复 plan |
-| Implementation | `ticket-loop` → `tdd`（备选 `test-driven-development`）；Bug：`systematic-debugging` | `using-git-worktrees`、`ce-work`（复杂）、`find-docs`、`impeccable`（UI 打磨） |
-| Verification | `verification-before-completion` + `ce-code-review` | Matt `code-review`（双轴）、`ce-simplify-code`、`ce-test-browser`、`impeccable critique/audit`、`ce-debug` |
-| Delivery | 本地 Commit（`ce-commit` / git）；按授权用 `ce-commit-push-pr` / `pr` / `finishing-a-development-branch` | `ce-resolve-pr-feedback`、`ce-babysit-pr`（需授权） |
-| Learning | `ce-compound` | `/retro`、`ce-retro`、`writing-for-agents`、`writing-skills` |
+| 入口 | `dev-workflow`（自有） | — |
+| Discovery | `grilling`、`domain-modeling` | `grill-me`、`grill-with-docs`、`ce-brainstorm`、`ce-ideate`、`brainstorming` |
+| Research | `ce-explain`（存量代码只读理解）、`research`（一手外部调研）、`find-docs`（三方库 API 文档） | `ce-pov`、`ce-bakeoff`、`prototype`、`ce-prototype` |
+| Design | `codebase-design`（+ `domain-modeling`） | `ce-doc-review`、`impeccable`（UI 项目按需）、`/improve-codebase-architecture` |
+| Specification | 本地模板直接写 `docs/engineering/...` spec | `ce-doc-review`、`ce-brainstorm`、`/to-spec` |
+| Planning | `plan-tickets`（自有，垂直切片写入同一 Tasks） | `to-tickets`、`wayfinder`、`ce-plan`、`writing-plans`、`setup-matt-pocock-skills` |
+| Implementation | `ticket-loop`（自有）→ `tdd`；Bug：`systematic-debugging` | `test-driven-development`、`using-git-worktrees`、`ce-work`、`ce-debug`、`ce-simplify-code` |
+| Verification | `verification-before-completion` + `ce-code-review` | Matt `code-review`、`ce-test-browser`、`impeccable`、`ce-resolve-pr-feedback` |
+| Delivery | `ce-commit`（本地原子提交）+ `pr`（生成 PR 描述与证据，不 push） | `ce-commit-push-pr`、`finishing-a-development-branch`、`ce-babysit-pr` |
+| Learning | `ce-compound` | `retro`、`ce-retro`、`writing-for-agents`、`writing-skills`、`ce-handoff` |
 
 规则：
 - 标记为手动（`disable-model-invocation: true`）的技能需用户输入 `/技能名`，或使用其可自动调用的底层组合。

@@ -1,6 +1,6 @@
 # shadow-dev-workflow
 
-个人 AI Development Workflow V0.1：一套轻量、可组合、以本地 Markdown 产物驱动阶段交接的开发流程与 Skill Library。
+个人 AI Development Workflow V0.2：一套轻量、可组合、以本地 Markdown 产物驱动阶段交接的开发流程与 Skill Library。
 
 - **Workflow**：定义开发路径、阶段契约与交接规则，权威说明见 [`WORKFLOW.md`](WORKFLOW.md)。
 - **Skill Library**：维护上游技能池，并按阶段选用；见 [`SKILL-REGISTRY.md`](SKILL-REGISTRY.md) 与 [`workflow-skills.json`](workflow-skills.json)。
@@ -20,19 +20,22 @@
 npx skills add Young-Allen/shadow-dev-workflow
 ```
 
-CLI 会列出本仓库**当前工作流选中的 27 个技能**供你交互选择，然后选择要安装到的 Agent。`optional-skills/` 中的 36 个备选技能不会出现也不会被安装。
+CLI 会列出本仓库**当前工作流选中的 16 个技能**（3 自有 + 13 上游）供你交互选择，然后选择要安装到的 Agent。`optional-skills/` 中的 48 个备选技能不会出现也不会被安装。
 
 需要非交互一条命令时：
 
 ```bash
-# 自动选择全部 27 个已选技能，自动探测已安装的 Agent（默认 symlink 方式）
+# 自动选择全部 16 个已选技能，自动探测已安装的 Agent（默认 symlink 方式）
 npx skills add Young-Allen/shadow-dev-workflow -y
 
-# 自动选择全部 27 个，复制模式安装到 CodeBuddy（Windows/跨工具更稳妥）
+# 复制模式安装到 Codex + Antigravity（两者共用项目级 .agents/skills/）
+npx skills add Young-Allen/shadow-dev-workflow -p -a codex -a antigravity --copy -y
+
+# 复制模式安装到 CodeBuddy（Windows/跨工具更稳妥）
 npx skills add Young-Allen/shadow-dev-workflow -p -a codebuddy --copy -y --skill '*'
 ```
 
-`--skill '*'` 只表示“全选仓库可发现的技能”，即上述 27 个，不会安装备选池。只装部分技能时去掉 `--skill '*'` 交互选择，或用多个 `-s` 指定：
+`--skill '*'` 只表示“全选仓库可发现的技能”，即上述 16 个，不会安装备选池。只装部分技能时去掉 `--skill '*'` 交互选择，或用多个 `-s` 指定：
 
 ```bash
 npx skills add Young-Allen/shadow-dev-workflow -p -a codebuddy --copy -y \
@@ -80,7 +83,7 @@ skills CLI 会把仓库根目录 `skills-lock.json` 中记录的技能视为“�
 Specification & Detailed Design
   → Planning & Tickets（按需）
   → Ticket Execution Loop
-      Implement → Verify → Review → Fix → Reverify → 同步产物 → Commit
+      Implement → Unslop → Verify → Review → Fix → Reverify → 同步产物 → Commit
   → Change Verification
   → Delivery（按需/按授权）
   → Sync & Archive（按需）
@@ -116,16 +119,16 @@ Specification & Detailed Design
 
 ### 4. Ticket Execution Loop
 
-由适配技能 `ticket-loop` 执行，一次只处理一个可执行 Ticket：
+由自有适配技能 `ticket-loop` 执行，一次只处理一个可执行 Ticket，全程附带核心护栏（Todo 步骤绑定、最小 diff、批量操作造脚本、连错 2 次停下来质疑前提、严格权限边界）：
 
-1. **读取上下文**：按“上下文路由”顺序读必要文件，确认 Ticket 目标、依赖、验收条件。
-2. **Implement**：默认 `tdd`（备选 `test-driven-development`，不同时用）；Bug 先用 `systematic-debugging`；不扩大范围，不擅自改变已确认设计。
-3. **Verify**：运行与风险匹配的检查（测试 / 类型检查 / lint / build / 必要的集成或浏览器验证）；遵循 `verification-before-completion`，只认本次实际输出。
-4. **Review**：默认 `ce-code-review`（只报告不改代码）；高风险或需双轴审查时可加 Matt `code-review`；完整评审报告放 `docs/reviews/`。
-5. **Fix & Reverify**：修复阻塞问题后重跑受影响验证；Review 与修复职责分离。
-6. **同步产物（提交前）**：更新 Ticket 状态、验收结果、实际验证证据、Review 结论及受影响的 spec/design/module 文档。**本 Ticket 相关文档修改必须在本次提交前完成，不留给下一个 Ticket**。
-7. **Commit**：代码、测试、任务状态与文档更新一起形成一个逻辑 Commit；显式 `git add <相关文件>`，不用 `git add -A`；默认加 trailer `Ticket: <T-xxx>`，若项目 AGENTS 禁止内部编号（如 BeYourBrain）则以项目规则为准，改用 Conventional Commit，必要时用一个极小的文档提交记录短 SHA。
-8. **停止**：汇报完成内容、验证证据、Review 结论、Commit 与遗留问题，不自动开始下一个 Ticket。
+1. **读取上下文与只读摸底**：按“上下文路由”顺序读必要文件；触及不熟悉模块先做只读摸底（`ce-explain`），3–5 行复述目标与最小改动范围。
+2. **Implement**：默认 `tdd`（备选 `test-driven-development`，不同时用）；Bug 先用 `systematic-debugging` 复现并定位根因；陌生 API 用 `find-docs`。
+3. **Pre-Review Unslop（Review 前去 AI 腔）**：通读 `git diff`，删解说型废话注释、一次性包装、死代码与弱化断言的测试。
+4. **Verify**：运行与风险匹配的检查；遵循 `verification-before-completion`，只认本次实际输出；因环境缺失无法运行的项如实记录。
+5. **Review**：默认 `ce-code-review`（只报告不改代码，外部跨模型评审需授权）；无独立 Review 技能时执行结构化自查并明确标注。
+6. **Fix & Reverify**：修复 P0/同意的 P1 问题后重跑受影响验证；Review 与修复职责分离。
+7. **同步产物与沉淀门槛（提交前）**：更新 Ticket 状态、验收结果、真实验证证据、Review 结论及受影响的 spec/design/module 文档。默认不改根 `AGENTS.md`，仅跨模块可复用且无法靠类型/lint/测试兜底的经验才经 `ce-compound` 沉淀。
+8. **Commit 并停止**：代码、测试、任务状态与文档更新一起形成一个逻辑 Commit；显式 `git add <相关文件>`，不用 `git add -A`；默认加 trailer `Ticket: <T-xxx>`，若项目 AGENTS 禁止内部编号（如 BeYourBrain）则以项目规则为准。**不自动 push 或创建 PR**；需要交付时可用 `pr` 准备好 PR 描述、证据与待执行命令，交由用户判断是否执行。
 
 ### 5. 交付与权限边界
 
@@ -160,39 +163,37 @@ Learning 不往 `AGENTS.md` 堆内容，按“最便宜的持久载体”分流�
 
 ## 三、各阶段使用的 Skills
 
-### 1. 当前工作流选用的 27 个技能（`.codebuddy/skills/`，`npx skills add` 只会安装这些）
+### 1. 当前工作流选用的 16 个技能（`.codebuddy/skills/`，`npx skills add` 只会安装这些）
 
-| 阶段 | 默认启用技能 | 什么时候用 |
+V0.2 遵循“每个阶段 1 个默认主力、消除同类触发词冲突、元工具与低频/纯前端技能移回备选池”的原则：
+
+| 阶段 | 默认启用技能（16 个） | 什么时候用 |
 |---|---|---|
-| **入口** | `dev-workflow` | 流程导航：选择路径、确定文档结构、按需调用阶段技能 |
-| **Discovery** | `grilling`、`domain-modeling`、`grill-me`、`grill-with-docs`、`ce-brainstorm` | 已有代码的需求澄清用 `/grill-with-docs`（= `grilling` + `domain-modeling`）；纯想法用 `/grill-me`；模糊想法收敛为需求文档用 `ce-brainstorm`；`domain-modeling` 同时维护 `GLOSSARY.md` 与 `docs/adr/` |
-| **Research** | `research`、`find-docs`、`ce-pov` | 查技术原理/方案事实用 `research`；查当前版本文档与 API 用 `find-docs`；判断是否采用某项技术用 `ce-pov`；无技术不确定性可跳过 |
-| **Design** | `codebase-design`、`domain-modeling`、`ce-doc-review`、`impeccable` | `codebase-design` 提供深模块/接口设计准则；`ce-doc-review` 审查设计文档；`impeccable` 按需做 UI/UX（`shape`/`document`） |
-| **Specification** | `ce-doc-review` + 本地模板 | 把确认后的目标、验收标准、设计增量写入 `docs/engineering/...`；`ce-doc-review` 可审查文档 |
-| **Planning** | `to-tickets` | 大任务手动 `/to-tickets` 拆分依赖与垂直切片，结果归并进同一 Tasks；小任务直接写清单 |
-| **Implementation** | `ticket-loop`、`tdd`、`systematic-debugging` | `ticket-loop` 执行单 Ticket 循环；编码默认 `tdd`（Red→Green）；Bug 先 `systematic-debugging` 定位根因 |
-| **Verification** | `verification-before-completion`、`ce-code-review` | 任何“完成/通过”结论必须附实际命令与输出；`ce-code-review` 默认只报告不改代码 |
-| **Delivery** | `ce-commit`、`ce-commit-push-pr`、`pr`、`finishing-a-development-branch` | 本地提交 / 授权后推送 PR / 分支收尾决策 |
-| **Learning** | `ce-compound`、`retro`、`writing-for-agents`、`writing-skills` | 判断经验落点 / 环境摩擦复盘（手动 `/retro`）/ 维护 AGENTS.md / 改进 Skill |
-| **配置支持** | `setup-matt-pocock-skills` | 首次在项目里运行 `/setup-matt-pocock-skills` 配置本地 tracker 与文档布局（可选） |
+| **自有流程（3）** | `dev-workflow`、`plan-tickets`、`ticket-loop` | 流程总入口 / 垂直切片拆票并直接写入本地 Tasks / 带核心护栏的单 Ticket 闭环 |
+| **Discovery（2）** | `grilling`、`domain-modeling` | 需求追问澄清 + 领域术语（`GLOSSARY.md`）与 `docs/adr/` |
+| **Research（3）** | `ce-explain`、`research`、`find-docs` | 存量代码只读理解（how/why）+ 外部一手资料调研 + 当前版本三方库文档；无不确定性可跳过 |
+| **Design（1）** | `codebase-design` | 深模块/接口设计准则（配合 `domain-modeling`） |
+| **Specification** | 本地模板 | 直接将目标、验收标准、设计增量写入 `docs/engineering/...` |
+| **Implementation（2）** | `tdd`、`systematic-debugging` | 默认红绿编码 + Bug 复现与根因排查（由 `ticket-loop` 编排） |
+| **Verification（2）** | `verification-before-completion`、`ce-code-review` | 任何“完成/通过”结论必须附真实命令与输出；`ce-code-review` 默认只报告不改代码 |
+| **Delivery（2）** | `ce-commit`、`pr` | 本地原子提交 + 生成 PR 正文/验证证据/风险评估（安全前序步骤由 Agent 做，push/PR 交用户判断） |
+| **Learning（1）** | `ce-compound` | 带硬门槛的复利沉淀（默认不改根 `AGENTS.md`） |
 
-> 标记手动的技能（`grill-me`、`grill-with-docs`、`to-tickets`、`retro`、`improve-codebase-architecture` 等）需用户输入 `/技能名` 触发，或使用底层可自动调用的组合。
+### 2. 备选池中的 48 个技能（`optional-skills/`，默认不安装）
 
-### 2. 备选池中的 36 个技能（`optional-skills/`，默认不安装）
-
-需要时编辑 `workflow-skills.json` 将技能加入对应阶段的 `enabled`，运行 `node scripts/skills.mjs sync` 后提交推送。
+需要时编辑 `workflow-skills.json` 将技能加入对应阶段的 `enabled`，运行 `node scripts/skills.mjs sync` 后提交推送，或从远端按需单独安装。
 
 | 阶段 | 备选技能 | 用途 |
 |---|---|---|
-| Discovery | `ce-ideate`、`brainstorming` | 方向不明确先发散；需要完整设计讨论流程 |
-| Research | `prototype`、`ce-bakeoff`、`ce-prototype` | 一次性原型验证；重要架构多方案独立探索；体验驱动原型 |
-| Design | `improve-codebase-architecture`、`prototype`、`ce-prototype` | 存量代码架构扫描（重构专用，手动）；设计原型 |
-| Specification | `to-spec`、`ce-brainstorm` | 轻量规范生成 / 需求收敛（需归并到本地 spec） |
-| Planning | `wayfinder`、`ce-plan`、`writing-plans` | 超大型多会话规划；复杂工程计划；细粒度实施计划（均不双写任务状态） |
-| Implementation | `test-driven-development`、`ce-debug`、`ce-simplify-code`、`find-docs`、`impeccable`、`codebase-design`、`using-git-worktrees`、`ce-worktree`、`executing-plans`、`subagent-driven-development`、`ce-work`、`implement`、`implement-spec` | 严格 TDD、复杂故障诊断、简化代码、Worktree 隔离、多 Agent 执行等；`implement` / `implement-spec` 先 commit 后 review，与 Ticket Loop 冲突，默认不用 |
+| Discovery | `grill-me`、`grill-with-docs`、`ce-brainstorm`、`ce-ideate`、`brainstorming` | 手动追问包装、需求收敛、方向发散、完整设计讨论 |
+| Research | `ce-pov`、`prototype`、`ce-bakeoff`、`ce-prototype` | 重大选型评估、原型验证、多方案独立探索 |
+| Design | `ce-doc-review`、`impeccable`、`improve-codebase-architecture`、`prototype`、`ce-prototype` | 大文档审查、UI/UX 设计系统（前端项目按需）、存量架构重构扫描 |
+| Specification | `ce-doc-review`、`to-spec`、`ce-brainstorm` | 文档审查、轻量规范生成 |
+| Planning | `to-tickets`、`wayfinder`、`ce-plan`、`writing-plans`、`setup-matt-pocock-skills` | 上游 tracker 拆票、超大型规划、细粒度实施计划、Matt tracker 配置 |
+| Implementation | `test-driven-development`、`ce-debug`、`ce-simplify-code`、`using-git-worktrees`、`ce-worktree`、`executing-plans`、`subagent-driven-development`、`ce-work`、`implement`、`implement-spec` | 严格 TDD、复杂故障诊断、简化代码、Worktree 隔离、多 Agent 执行等；`implement` / `implement-spec` 先 commit 后 review，默认不用 |
 | Verification | `code-review`、`ce-test-browser`、`requesting-code-review`、`receiving-code-review`、`ce-resolve-pr-feedback`、`ce-dogfood`、`ce-simplify-code`、`impeccable`、`ce-debug` | Matt 双轴审查、浏览器测试、UI 审查、PR 反馈处理等 |
-| Delivery | `ce-babysit-pr` | 持续跟进 PR/CI（外部操作，需授权） |
-| Learning | `ce-retro`、`ce-handoff`、`ce-compound-refresh` | 环境摩擦审计；跨会话交接；旧别名 |
+| Delivery | `ce-commit-push-pr`、`finishing-a-development-branch`、`ce-babysit-pr` | 授权后自动 push/PR、分支收尾决策、持续跟进 PR/CI |
+| Learning | `retro`、`writing-for-agents`、`writing-skills`、`ce-retro`、`ce-handoff`、`ce-compound-refresh` | 环境摩擦复盘、维护 AGENTS.md、编写/改进 Skill、跨会话交接 |
 
 ### 3. 核心 Skill 的默认行为与冲突处理
 
@@ -348,8 +349,8 @@ project/
 - [`docs/upstream-audit.md`](docs/upstream-audit.md)：上游调研记录与设计依据
 - [`docs/validation-beyourbrain.md`](docs/validation-beyourbrain.md)：真实试点记录与摩擦点
 - [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) + [`licenses/`](licenses)：上游许可证、版权声明与 NOTICE（每个上游技能目录同时保留 `LICENSE.txt`）
-- [`.codebuddy/skills/`](.codebuddy/skills)：工作流当前选用的 27 个技能（含自有 `dev-workflow`、`ticket-loop`）
-- [`optional-skills/`](optional-skills)：其余 36 个已安装上游技能（备选池）
+- [`.codebuddy/skills/`](.codebuddy/skills)：工作流当前选用的 16 个技能（含自有 `dev-workflow`、`plan-tickets`、`ticket-loop`）
+- [`optional-skills/`](optional-skills)：其余 48 个已安装上游技能（备选池）
 
 ### 2. 新增或调整上游技能
 
@@ -373,7 +374,7 @@ node scripts/skills.mjs check   # 严格检查：技能归位、文档同步、�
 node scripts/skills.mjs export <target-project-dir> --agent=codebuddy [--force] [--dry-run]
 ```
 
-- `export` 只导出 `workflow-skills.json` 选用的 27 个技能；`--all` 导出完整技能库；`--agent=claude|agents` 导出到 `.claude/skills` 或 `.agents/skills`。
+- `export` 只导出 `workflow-skills.json` 选用的 16 个技能；`--all` 导出完整技能库；`--agent=claude|agents` 导出到 `.claude/skills` 或 `.agents/skills`。
 - 目标已存在同名技能时默认跳过并报错（非 0 退出），只有显式 `--force` 才覆盖；同时复制 `THIRD_PARTY_NOTICES.md` 与 `licenses/`。
 
 ### 4. 上游来源与许可证
@@ -385,7 +386,7 @@ node scripts/skills.mjs export <target-project-dir> --agent=codebuddy [--force] 
 | `EveryInc/compound-engineering-plugin` | `2797c4f` | MIT | 27 |
 | `upstash/context7` | `06841e` | MIT | 1（`find-docs`） |
 | `pbakaus/impeccable` | `46fe6de` | Apache-2.0 | 1 |
-| 自有 | — | — | 2（`dev-workflow`、`ticket-loop`） |
+| 自有 | — | — | 3（`dev-workflow`、`plan-tickets`、`ticket-loop`） |
 
 ---
 
@@ -396,5 +397,5 @@ node scripts/skills.mjs export <target-project-dir> --agent=codebuddy [--force] 
 - 一个事实只有一个权威位置；其他文档用链接引用，不重复复制。
 - 验证与修复分离；未验证、未实现的内容不得写成已完成。
 - 本地 Commit 默认只提交当前 Ticket 的相关文件；push、PR、外部模型调用、merge、deploy 均需明确授权。
-- 优先复用上游 Skills，只在流程顺序或产物归属确有冲突时写少量适配（当前仅 `ticket-loop`）。
-- 先按 V0.1 在真实项目中使用，只修真实问题，不提前增加阶段、脚本或自动化。
+- 优先复用上游 Skills，只在流程顺序或产物归属确有冲突时写少量自有适配（当前为 `dev-workflow`、`plan-tickets`、`ticket-loop`）。
+- 持续在真实项目中使用，只修真实问题，不提前增加阶段、脚本或自动化。

@@ -1,34 +1,34 @@
 {
-  "version": 1,
-  "description": "本仓库开发流程选用的技能清单。enabled 中的技能位于 .codebuddy/skills/（会被 npx skills add 安装到目标项目）；其余已安装技能位于 optional-skills/（备选池，默认不安装）。",
+  "version": 2,
+  "description": "本仓库开发流程 V0.2 选用的技能清单。enabled 与 own_skills 中的 16 个技能位于 .codebuddy/skills/（会被 npx skills add 安装到目标项目）；其余已安装上游技能位于 optional-skills/（备选池，默认不安装）。",
   "own_skills": [
     "dev-workflow",
+    "plan-tickets",
     "ticket-loop"
   ],
-  "support": [
-    "setup-matt-pocock-skills"
-  ],
+  "support": [],
   "stages": {
     "discovery": {
       "enabled": [
         "grilling",
-        "domain-modeling",
-        "grill-me",
-        "grill-with-docs",
-        "ce-brainstorm"
+        "domain-modeling"
       ],
       "optional": [
+        "grill-me",
+        "grill-with-docs",
+        "ce-brainstorm",
         "ce-ideate",
         "brainstorming"
       ]
     },
     "research": {
       "enabled": [
+        "ce-explain",
         "research",
-        "find-docs",
-        "ce-pov"
+        "find-docs"
       ],
       "optional": [
+        "ce-pov",
         "prototype",
         "ce-bakeoff",
         "ce-prototype"
@@ -36,33 +36,34 @@
     },
     "design": {
       "enabled": [
-        "codebase-design",
-        "ce-doc-review",
-        "impeccable"
+        "codebase-design"
       ],
       "optional": [
+        "ce-doc-review",
+        "impeccable",
         "improve-codebase-architecture",
         "prototype",
         "ce-prototype"
       ]
     },
     "specification": {
-      "enabled": [
-        "ce-doc-review"
-      ],
+      "enabled": [],
       "optional": [
+        "ce-doc-review",
         "to-spec",
         "ce-brainstorm"
       ]
     },
     "planning": {
       "enabled": [
-        "to-tickets"
+        "plan-tickets"
       ],
       "optional": [
+        "to-tickets",
         "wayfinder",
         "ce-plan",
-        "writing-plans"
+        "writing-plans",
+        "setup-matt-pocock-skills"
       ]
     },
     "implementation": {
@@ -107,22 +108,22 @@
     "delivery": {
       "enabled": [
         "ce-commit",
-        "ce-commit-push-pr",
-        "pr",
-        "finishing-a-development-branch"
+        "pr"
       ],
       "optional": [
+        "ce-commit-push-pr",
+        "finishing-a-development-branch",
         "ce-babysit-pr"
       ]
     },
     "learning": {
       "enabled": [
-        "ce-compound",
-        "retro",
-        "writing-for-agents",
-        "writing-skills"
+        "ce-compound"
       ],
       "optional": [
+        "retro",
+        "writing-for-agents",
+        "writing-skills",
         "ce-retro",
         "ce-handoff",
         "ce-compound-refresh"

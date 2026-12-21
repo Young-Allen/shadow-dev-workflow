@@ -1,4 +1,4 @@
-# Skill Registry V0.1
+# Skill Registry V0.2
 
 本文件记录可用 Skills 的来源、版本、分类、依赖与选择规则。`workflow-skills.json` 是本仓库工作流的机器可读选用清单（按阶段区分 `enabled` / `optional`），可通过 `node scripts/skills.mjs list|check|export` 检查与导出；新增上游技能用 `npx skills add ...` 装入 `.codebuddy/skills/` 后，再在清单中决定是否选入流程。工作流本身见 `WORKFLOW.md`，上游调研依据见 `docs/upstream-audit.md`。
 
@@ -23,9 +23,9 @@
 | `EveryInc/compound-engineering-plugin` | `2797c4f` | MIT | 27 | 构思/需求/计划/执行/审查/调试/交付/经验沉淀 |
 | `upstash/context7` | `c06841e` | MIT | 1 | `find-docs` 文档检索，依赖 `npx ctx7@latest` 与网络 |
 | `pbakaus/impeccable` | `46fe6de` | Apache-2.0 | 1 | UI/UX 设计系统与审查，含子命令和参考资源 |
-| 自有适配 | — | — | 2 | `dev-workflow`（流程入口 + 完整流程文档/模板引用）、`ticket-loop`（Ticket 执行循环），位于 `.codebuddy/skills/` |
+| 自有适配 | — | — | 3 | `dev-workflow`（流程入口 + 完整流程文档/模板引用）、`plan-tickets`（本地垂直切片拆票）、`ticket-loop`（带核心护栏的单 Ticket 闭环），位于 `.codebuddy/skills/` |
 
-> 当前工作流选用 27 个技能，位于 `.codebuddy/skills/`（`npx skills add` 只会安装这一组）；其余 36 个已安装上游技能位于 `optional-skills/`（备选池，默认不安装）。修改 `workflow-skills.json` 后运行 `node scripts/skills.mjs sync` 调整归位。
+> 当前工作流（V0.2）选用 **16 个技能**（3 自有 + 13 上游），位于 `.codebuddy/skills/`（`npx skills add` 只会安装这一组）；其余 **48 个**已安装上游技能位于 `optional-skills/`（备选池，默认不安装）。修改 `workflow-skills.json` 后运行 `node scripts/skills.mjs sync` 调整归位。
 
 ## 3. 候选来源（未安装）
 
@@ -56,6 +56,7 @@
 
 | Skill | 状态 | 用途 / 约束 |
 |---|---|---|
+| `ce-explain` | Direct（V0.2 默认） | 存量代码只读理解（how/why 追溯，基于源码与 git 证据），默认返回给调用方工作流而不强行建文档 |
 | `research` | Direct | 启动后台 Agent 阅读一手资料，输出带来源 Markdown 到 `docs/research/`；需要网络；宿主无后台 Agent 时改为同步执行 |
 | `find-docs` | Direct | 当前版本文档/API 查询；`npx ctx7@latest`，需要网络；可跨阶段使用 |
 | `ce-pov` | Direct | 技术选型评估；只读 |
@@ -89,8 +90,9 @@
 
 | Skill | 状态 | 用途 / 约束 |
 |---|---|---|
-| engineering spec Tasks 段 / `tasks.md` | Direct | V0.1 默认唯一任务状态来源 |
-| `to-tickets` | Adapted | 手动；需 `/setup-matt-pocock-skills` 配置 tracker；输出 `.scratch/<feature>/issues/` 或外部 tracker。默认只把确认后的 Tickets 合并到 change Tasks，不双写状态；外部 Issue 发布需授权 |
+| engineering spec Tasks 段 / `tasks.md` | Direct | 默认唯一任务状态来源 |
+| `plan-tickets` | Direct（自有，V0.2 默认） | 替代上游 `to-tickets`：垂直切片 + expand–contract 大重构拆分 + 依赖边，先确认粒度再直接写入本地 Tasks，不依赖外部 tracker、不双写状态 |
+| `to-tickets` | Adapted（备选） | 手动；需 `/setup-matt-pocock-skills` 配置 tracker；已移入 `optional-skills/` |
 | `wayfinder` | Direct | 手动；超大型多会话工作的决策地图 |
 | `ce-plan` | Adapted | 自动；复杂工程决策按需，产物写入 CE `docs/plans/`，需归并 |
 | `writing-plans` | Adapted | 自动；默认写 `docs/superpowers/plans/` 且衔接 Superpowers 执行器；仅复杂 Ticket 需要详细步骤时使用，不单独承载任务状态 |
@@ -99,7 +101,7 @@
 
 | Skill | 状态 | 用途 / 约束 |
 |---|---|---|
-| `ticket-loop` | Direct（自有适配） | 默认入口：Implement → Verify → Review → Fix → Reverify → Commit → Update |
+| `ticket-loop` | Direct（自有适配） | 默认入口：读取上下文 → Implement → Unslop → Verify → Review → Fix/Reverify → 同步产物（含沉淀门槛）→ 单一逻辑本地 Commit |
 | `tdd` | Direct | 默认编码方法（Red→Green，重构交给 Review） |
 | `test-driven-development` | Direct（备选） | 严格 TDD；与 `tdd` 不同时使用 |
 | `systematic-debugging` | Direct | Bug 修复前根因调查 |
@@ -136,7 +138,7 @@
 | Skill | 状态 | 用途 / 约束 |
 |---|---|---|
 | `ce-commit` | Direct | 本地 Commit（不 push）；在默认分支会自动创建 feature 分支，可能拆成 2–3 个 Commit；Ticket Loop 需明确单提交/文件列表，或改用显式 git commit |
-| Git / `pr` | Direct | Commit/PR 元数据与 PR 描述 |
+| `pr` | Direct（V0.2 默认） | 纯只读模板：生成 PR 标题/正文（Summary + Evidence + Merge Danger），不执行 push 或创建 PR，把关键操作交由用户判断 |
 | `finishing-a-development-branch` | Direct | 分支收尾与集成决策（按需） |
 | `ce-commit-push-pr` | Direct（需授权） | 需要 remote 与 `gh` CLI；做 commit/push/PR，默认完成后自动交给 `ce-babysit-pr`（需显式 `babysit:off` 或配置 `auto_babysit: false`）；仅在用户授权 push/PR 后使用 |
 | `ce-babysit-pr` | Direct（需授权） | 持续跟进 PR/CI |
@@ -158,9 +160,9 @@
 
 ### 其他辅助技能（按需，不属于主流程默认）
 
-`ce-explain`、`ce-help`、`ce-noslop`、`ce-setup`、`ce-ideate`、`ce-handoff`、`ce-bakeoff`、`ce-skill-work`（未装）等 CE 辅助技能按需使用；`lfg` 为自动端到端流水线，Excluded（默认不自动执行）。`using-superpowers` 未安装，避免每轮对话强制触发。
+`ce-help`、`ce-noslop`、`ce-setup`、`ce-ideate`、`ce-handoff`、`ce-bakeoff`、`ce-skill-work`（未装）等 CE 辅助技能按需使用；`lfg` 为自动端到端流水线，Excluded（默认不自动执行）。`using-superpowers` 未安装，避免每轮对话强制触发。
 
-## 5. V0.1 默认路由与冲突处理
+## 5. V0.2 默认路由与冲突处理
 
 默认路由摘要见 `WORKFLOW.md` 第 8 节；核心规则：
 
